@@ -107,19 +107,18 @@ public class ControladorLoginImpl implements ControladorLogin {
 		
 		logger.debug("Recupera el usuario de BD para {}","Cliente");
 		UsuarioBean usuario = this.modelo.obtenerUsuario("ATM");
-		
+
 		if (usuario != null) {
 			
 			logger.debug("usuario {}, password {}",usuario.getUsername(), usuario.getPassword());
 			
 			ModeloATM modeloATM = new ModeloATMImpl();
 			
-			// Se conecta a la BD con el usuario y password para el ATM
 			if (modeloATM.conectar(usuario.getUsername(), usuario.getPassword())) {
-  	           try {  		
-					// Realiza la autenticación del cliente que está usando el cajero (ATM)
+			
+				try {
 					if (modeloATM.autenticarUsuarioAplicacion(tarjeta, String.valueOf(pin))) {
-	
+
 						logger.info("Usuario {} autenticado","Cliente");
 					
 						VentanaATM ventanaATM = new VentanaATMImpl();
@@ -136,13 +135,11 @@ public class ControladorLoginImpl implements ControladorLogin {
 					{
 						logger.error("Hubo un error en la autenticación.");
 						this.ventana.informar("El usuario o contraseña ingresados son incorrectos.");
-					}		  
-					
-		    	}catch (Exception e) {
-				  logger.error("Hubo un error en la autenticación.");
-				  this.ventana.informar(e.getMessage());
-			    }			  	        	   
-  	        }
+					}
+				} catch (Exception e) {
+					e.printStackTrace();
+				}
+			}
 			else
 			{
 				logger.error("No se pudo conectar a la BD.");
