@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 //CLASE IMPLEMENTADA PROVISTA POR LA CATEDRA
 public class PagoBeanImpl implements Serializable, PagoBean {
 
+	@SuppressWarnings("unused")
 	private static Logger logger = LoggerFactory.getLogger(PagoBeanImpl.class);
 	
 	private static final long serialVersionUID = 1L;

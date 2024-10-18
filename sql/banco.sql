@@ -498,9 +498,9 @@ CREATE VIEW transferencia_caja_ahorro AS
 
 
 CREATE VIEW trans_cajas_ahorro AS
-	(SELECT * FROM debito_caja_ahorro) UNION
-	(SELECT * FROM extraccion_caja_ahorro) UNION
-	(SELECT * FROM transferencia_caja_ahorro) UNION
+	(SELECT * FROM debito_caja_ahorro) UNION ALL
+	(SELECT * FROM extraccion_caja_ahorro) UNION ALL
+	(SELECT * FROM transferencia_caja_ahorro) UNION ALL
 	(Select * from deposito_caja_ahorro);
 
 #USUARIOS -----------------------------------------------------------------------------------------------------
@@ -534,6 +534,4 @@ GRANT SELECT, INSERT, UPDATE ON banco.pago TO 'empleado'@'%';
 CREATE USER 'atm'@'%' IDENTIFIED BY 'atm';
 
 GRANT SELECT ON banco.trans_cajas_ahorro TO 'atm'@'%';
-GRANT SELECT, UPDATE ON banco.tarjeta(PIN) TO 'atm'@'%';
-# el usuario 'atm' puede realizar consultas datos sobre: caja_ahorro
-    GRANT SELECT ON banco.caja_ahorro TO 'atm'@'%';
+GRANT SELECT, UPDATE ON banco.tarjeta TO 'atm'@'%';

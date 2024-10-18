@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 //CLASE IMPLEMENTADA PROVISTA POR LA CATEDRA
 public class ClienteMorosoBeanImpl implements Serializable, ClienteMorosoBean {
 
+	@SuppressWarnings("unused")
 	private static Logger logger = LoggerFactory.getLogger(ClienteMorosoBeanImpl.class);
 	
 	private static final long serialVersionUID = 1L;

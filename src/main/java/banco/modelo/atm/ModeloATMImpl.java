@@ -1,8 +1,7 @@
 package banco.modelo.atm;
 
 import java.io.FileInputStream;
-import java.sql.CallableStatement;
-import java.sql.PreparedStatement;
+
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
@@ -23,6 +22,7 @@ public class ModeloATMImpl extends ModeloImpl implements ModeloATM {
 
 	private String tarjeta = null;   // mantiene la tarjeta del cliente actual
 	private Integer codigoATM = null;
+	@SuppressWarnings("unused")
 	private String caja=null, cliente=null; //mantiene el numero de caja y el numero de cliente correspondientes a la tarjeta actual
 	
 	/*
@@ -104,7 +104,12 @@ public class ModeloATMImpl extends ModeloImpl implements ModeloATM {
 			if (this.tarjeta == null ) {
 				throw new Exception("El cliente no ingresó la tarjeta");
 			}
-			ResultSet rs= this.consulta("SELECT saldo FROM tarjeta NATURAL JOIN caja_ahorro WHERE nro_tarjeta = "+this.tarjeta+";");
+
+			long t = Long.parseLong(this.tarjeta);
+			String sql = "SELECT saldo FROM trans_cajas_ahorro "
+                    + "WHERE nro_ca = (SELECT nro_ca FROM tarjeta WHERE nro_tarjeta =" + t + ") "
+                    + "ORDER BY fecha DESC, hora DESC LIMIT 1";
+			ResultSet rs= this.consulta(sql);
 			rs.next();
 			saldo = rs.getDouble("saldo");
 			logger.info("El saldo de la caja de ahorro asociada a la tarjeta {} es {}",this.tarjeta,saldo);;

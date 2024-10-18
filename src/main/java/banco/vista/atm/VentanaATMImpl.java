@@ -476,6 +476,7 @@ public class VentanaATMImpl extends JFrame implements VentanaATM {
 		return panelPpal;		
 	}
 
+	@SuppressWarnings("serial")
 	private JPanel crearPanelUltimosMovimientos() {
 		logger.info("Ingresa a crear el panel para {}", "consulta de Ultimos Movimientos");
 
@@ -542,6 +543,7 @@ public class VentanaATMImpl extends JFrame implements VentanaATM {
 		return panelPpal;
 	}
 
+	@SuppressWarnings("serial")
 	private JPanel crearPanelMovimientosPorPeriodos() {
 		logger.info("Ingresa a crear el panel para {}", "consulta de Movimientos Por Períodos");
 		

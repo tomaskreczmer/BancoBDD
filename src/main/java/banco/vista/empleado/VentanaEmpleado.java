@@ -1,11 +1,9 @@
 package banco.vista.empleado;
 
 import java.util.ArrayList;
+
 import java.util.List;
 
-import javax.swing.AbstractButton;
-import javax.swing.JComboBox;
-import javax.swing.JTextField;
 
 import banco.controlador.ControladorEmpleado;
 import banco.modelo.empleado.beans.ClienteBean;

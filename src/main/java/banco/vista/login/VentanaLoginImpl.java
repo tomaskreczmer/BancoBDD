@@ -47,6 +47,7 @@ public class VentanaLoginImpl extends JFrame implements VentanaLogin, ItemListen
 		JOptionPane.showMessageDialog(null,mensaje);
 	}
 
+	@SuppressWarnings("unused")
 	@Override
 	public void mostrarVentana() throws Exception {
 		if (this != null) {

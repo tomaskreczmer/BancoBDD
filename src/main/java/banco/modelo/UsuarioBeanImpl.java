@@ -5,6 +5,7 @@ import java.util.Arrays;
 //CLASE IMPLEMENTADA PROVISTA POR LA CATEDRA
 public class UsuarioBeanImpl implements UsuarioBean {
 	
+	@SuppressWarnings("unused")
 	private static final long serialVersionUID = 1L;	
 	
 	private String username;

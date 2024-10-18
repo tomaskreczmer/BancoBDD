@@ -11,6 +11,7 @@ import banco.utils.Fechas;
 //CLASE IMPLEMENTADA PROVISTA POR LA CATEDRA
 public class TransaccionCajaAhorroBeanImpl implements Serializable, TransaccionCajaAhorroBean {
 
+	@SuppressWarnings("unused")
 	private static Logger logger = LoggerFactory.getLogger(TransaccionCajaAhorroBeanImpl.class);
 	
 	private static final long serialVersionUID = 1L;

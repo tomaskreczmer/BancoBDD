@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 //CLASE IMPLEMENTADA PROVISTA POR LA CATEDRA
 public class PrestamoBeanImpl implements Serializable, PrestamoBean {
 
+	@SuppressWarnings("unused")
 	private static Logger logger = LoggerFactory.getLogger(PrestamoBeanImpl.class);
 	
 	private static final long serialVersionUID = 1L;

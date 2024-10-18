@@ -304,6 +304,7 @@ public class VentanaEmpleadoImpl extends JFrame implements VentanaEmpleado {
 		}
 	}
 
+	@SuppressWarnings("deprecation")
 	@Override
 	public void mostrarInformacionClientePrestamoNuevo(ClienteBean cliente) {
 		lblPrestamoNuevoApellido.setText(cliente.getApellido());
@@ -358,6 +359,7 @@ public class VentanaEmpleadoImpl extends JFrame implements VentanaEmpleado {
 		return this.btnConfirmarPago;
 	}
 	
+	@SuppressWarnings("deprecation")
 	@Override
 	public void mostrarInformacionClientePagoCuota(ClienteBean cliente) {
 		lblPagoCuotaApellido.setText(cliente.getApellido());
@@ -1296,6 +1298,7 @@ public class VentanaEmpleadoImpl extends JFrame implements VentanaEmpleado {
 		return panelPpal;		
 	}
 	
+	@SuppressWarnings("serial")
 	private Component crearPanelClientesMorosos() {
 		
 		modeloTablaMorosos = new DefaultTableModel(){

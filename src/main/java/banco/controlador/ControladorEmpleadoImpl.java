@@ -40,6 +40,7 @@ public class ControladorEmpleadoImpl implements ControladorEmpleado {
 			logger.debug("muestra la ventana");
 			this.ventana.mostrarVentana();
 		} catch (Exception e) {
+			@SuppressWarnings("unused")
 			String s = "Se produjo un error al intentar crear la ventana";
 			logger.error(e.getMessage());
 			this.ventana.informar(e.getMessage());
