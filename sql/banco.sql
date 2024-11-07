@@ -486,9 +486,10 @@ CREATE VIEW extraccion_caja_ahorro AS
  	FROM (extraccion JOIN ca_datos_cli ON extraccion.nro_cliente = ca_datos_cli.nro_cliente AND extraccion.nro_ca = ca_datos_cli.nro_ca) JOIN transaccion_datos_nro_caja ON extraccion.nro_trans = transaccion_datos_nro_caja.nro_trans;
 
 CREATE VIEW deposito_caja_ahorro AS
-	SELECT ca_datos_cli.nro_ca, ca_datos_cli.saldo, deposito.nro_trans, transaccion_datos_nro_caja.fecha, transaccion_datos_nro_caja.hora, 'deposito' AS tipo,
+	SELECT deposito.nro_ca, caja_ahorro.saldo, deposito.nro_trans, transaccion_datos_nro_caja.fecha, transaccion_datos_nro_caja.hora, 'deposito' AS tipo,
 		transaccion_datos_nro_caja.monto, transaccion_datos_nro_caja.cod_caja, NULL AS nro_cliente, NULL AS tipo_doc, NULL AS nro_doc, NULL AS nombre, NULL AS apellido, NULL AS destino
- 	FROM (deposito JOIN ca_datos_cli ON deposito.nro_ca = ca_datos_cli.nro_ca) JOIN transaccion_datos_nro_caja ON deposito.nro_trans = transaccion_datos_nro_caja.nro_trans;
+ 	FROM (deposito JOIN transaccion_datos_nro_caja ON (deposito.nro_trans = transaccion_datos_nro_caja.nro_trans))
+	JOIN caja_ahorro ON (deposito.nro_ca = caja_ahorro.nro_ca);
 
 CREATE VIEW transferencia_caja_ahorro AS
 	SELECT ca_datos_cli.nro_ca, ca_datos_cli.saldo, transferencia.nro_trans, transaccion_datos_nro_caja.fecha, transaccion_datos_nro_caja.hora, 'transferencia' as tipo,
