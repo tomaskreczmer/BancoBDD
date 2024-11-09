@@ -2,6 +2,9 @@ package banco.modelo.atm;
 
 import java.io.FileInputStream;
 
+import java.sql.CallableStatement;
+import java.sql.PreparedStatement;
+
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
@@ -22,7 +25,6 @@ public class ModeloATMImpl extends ModeloImpl implements ModeloATM {
 
 	private String tarjeta = null;   // mantiene la tarjeta del cliente actual
 	private Integer codigoATM = null;
-	@SuppressWarnings("unused")
 	private String caja=null, cliente=null; //mantiene el numero de caja y el numero de cliente correspondientes a la tarjeta actual
 	
 	/*
@@ -243,6 +245,8 @@ public class ModeloATMImpl extends ModeloImpl implements ModeloATM {
 	@Override
 	public Double extraer(Double monto) throws Exception {
 		logger.info("Realiza la extraccion de ${} sobre la cuenta", monto);
+
+		String resultado = "";
 		
 		if (this.codigoATM == null) {
 			throw new Exception("Hubo un error al recuperar la información sobre el ATM.");
@@ -252,20 +256,32 @@ public class ModeloATMImpl extends ModeloImpl implements ModeloATM {
 		}
 
 		/**
-		 * TODO Deberá extraer de la cuenta del cliente el monto especificado (ya validado) y 
+		 * Deberá extraer de la cuenta del cliente el monto especificado (ya validado) y 
 		 * 		obtener el saldo de la cuenta como resultado.
 		 * 		Debe capturar la excepción SQLException y propagar una Exception más amigable. 		 * 		
 		 */		
-		
-		String resultado = ModeloATM.EXTRACCION_EXITOSA;
+
+		try{
+			int nro_caja_origen = Integer.parseInt(caja); 
+			int nro_cliente_origen = Integer.parseInt(cliente); 
+			String extraccion = "call extraer(" + nro_cliente_origen + ", " + codigoATM + ", "+ nro_caja_origen +", "+ monto +")";
+			ResultSet rs2 = this.consulta(extraccion);
+			if(rs2 != null){
+				if(rs2.next()){
+					resultado = rs2.getString("resultado");
+				}
+				rs2.close();
+			}
+		}catch(SQLException ex){
+			throw new Exception("Se produjo un error al realizar la extraccion");
+		}
 		
 		if (!resultado.equals(ModeloATM.EXTRACCION_EXITOSA)) {
 			throw new Exception(resultado);
 		}
+
 		return this.obtenerSaldo();
-
 	}
-
 	
 	@Override
 	public int parseCuenta(String p_cuenta) throws Exception {
@@ -277,22 +293,49 @@ public class ModeloATMImpl extends ModeloImpl implements ModeloATM {
 		}
 
 		/**
-		 * TODO Verifica que el codigo de la cuenta sea valido. 
+		 *  Verifica que el codigo de la cuenta sea valido. 
 		 * 		Debe capturar la excepción SQLException y propagar una Exception más amigable. 
 		 * 		Debe generar excepción si la cuenta es vacia (ya realizado en el if anterior), negativo 
 		 * 		o no se puede generar el parsing.
 		 *	
 		 * 		Debe retornar el código de la cuenta en formato int.
 		 */
-		
-		logger.info("Encontró la cuenta en la BD.");
-        return 1;
+		Integer nro_cuenta;
+		 try {
+	        Integer.parseInt(p_cuenta);
+	        nro_cuenta = Integer.parseInt(p_cuenta);
+	        if(nro_cuenta<=0) {
+	            throw new Exception("Error: El numero de cuenta no puede ser negativo o cero");
+	    	}
+	        try {
+		        String sql = "SELECT * FROM tarjeta WHERE nro_ca = "+nro_cuenta+"";
+		        ResultSet rs = this.consulta(sql);
+		        if (!rs.next()) { // Si no hay resultados, la cuenta no existe
+	                throw new Exception("Error: El número de cuenta no corresponde a ninguna cuenta de ahorro existente");
+	            }
+				rs.close();
+		        logger.info("Encontró la cuenta en la BD.");
+	        }
+	        catch (SQLException e) {
+	            logger.error("SQLException: " + e.getMessage());
+	            logger.error("SQLState: " + e.getSQLState());
+	            logger.error("VendorError: " + e.getErrorCode());
+	            throw new Exception("Error al verificar la existencia de la cuenta en la base de datos");
+	        }
+	     } 
+		 catch (NumberFormatException excepcion) {
+	        	throw new Exception("Error: El numero de cuenta debe ser un número");
+	     }
+
+        return nro_cuenta;
 	}	
+
 	
 	@Override
 	public Double transferir(Double monto, int cajaDestino) throws Exception {
 		logger.info("Realiza la transferencia de ${} sobre a la cuenta {}", monto, cajaDestino);
-		
+
+		String resultado = "";
 		if (this.codigoATM == null) {
 			throw new Exception("Hubo un error al recuperar la información sobre el ATM.");
 		}
@@ -301,21 +344,33 @@ public class ModeloATMImpl extends ModeloImpl implements ModeloATM {
 		}
 
 		/**
-		 * TODO Deberá extraer de la cuenta del cliente el monto especificado (ya fue validado) y
+		 *  Deberá extraer de la cuenta del cliente el monto especificado (ya fue validado) y
 		 * 		de obtener el saldo de la cuenta como resultado.
 		 * 		Debe capturar la excepción SQLException y propagar una Exception más amigable. 
 		 */		
 		
 
-		String resultado = ModeloATM.TRANSFERENCIA_EXITOSA;
+		try{
+			int nro_caja_origen = Integer.parseInt(caja); 
+			int nro_cliente_origen = Integer.parseInt(cliente); 
+			String transferencia = "call transferir(" +nro_cliente_origen +","+ codigoATM + ", " + nro_caja_origen + ", " + cajaDestino + ", "+ monto   + ")";
+			ResultSet rs2 = this.consulta(transferencia);
+			if(rs2 != null){
+				if(rs2.next()){
+					resultado = rs2.getString("resultado");
+				}
+				rs2.close();
+			}
+		}catch(SQLException ex){
+			throw new Exception("Se produjo un error al realizar la transferencia");
+		}
 		
 		if (!resultado.equals(ModeloATM.TRANSFERENCIA_EXITOSA)) {
 			throw new Exception(resultado);
 		}
+
 		return this.obtenerSaldo();
 	}
-
-
 	@Override
 	public Double parseMonto(String p_monto) throws Exception {
 		

@@ -67,7 +67,7 @@ public class DAOPrestamoImpl implements DAOPrestamo {
 		logger.info("Recupera el prestamo nro {}.", nroPrestamo);
 		
 		/**
-		 * TODO Obtiene el prestamo según el id nroPrestamo
+		 * Obtiene el prestamo según el id nroPrestamo
 		 * 
 		 * @param nroPrestamo
 		 * @return Un prestamo que corresponde a ese id o null

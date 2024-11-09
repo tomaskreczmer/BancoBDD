@@ -348,7 +348,7 @@ CREATE TABLE transaccion(
 
 #debito (nro_trans, descripcion, nro_cliente, nro_ca)
 #nro_trans corresponde a un número de transaccion; descripcion es una cadena de caracteres;
-#nro_liente, nro_ca corresponde a un número de cliente y número de caja de ahorro presentes en
+#nro_cli, nro_ca corresponde a un número de cliente y número de caja de ahorro presentes en
 #la relacion cliente CA.
 
 CREATE TABLE debito(
@@ -486,9 +486,10 @@ CREATE VIEW extraccion_caja_ahorro AS
  	FROM (extraccion JOIN ca_datos_cli ON extraccion.nro_cliente = ca_datos_cli.nro_cliente AND extraccion.nro_ca = ca_datos_cli.nro_ca) JOIN transaccion_datos_nro_caja ON extraccion.nro_trans = transaccion_datos_nro_caja.nro_trans;
 
 CREATE VIEW deposito_caja_ahorro AS
-	SELECT ca_datos_cli.nro_ca, ca_datos_cli.saldo, deposito.nro_trans, transaccion_datos_nro_caja.fecha, transaccion_datos_nro_caja.hora, 'deposito' AS tipo,
+	SELECT deposito.nro_ca, caja_ahorro.saldo, deposito.nro_trans, transaccion_datos_nro_caja.fecha, transaccion_datos_nro_caja.hora, 'deposito' AS tipo,
 		transaccion_datos_nro_caja.monto, transaccion_datos_nro_caja.cod_caja, NULL AS nro_cliente, NULL AS tipo_doc, NULL AS nro_doc, NULL AS nombre, NULL AS apellido, NULL AS destino
- 	FROM (deposito JOIN ca_datos_cli ON deposito.nro_ca = ca_datos_cli.nro_ca) JOIN transaccion_datos_nro_caja ON deposito.nro_trans = transaccion_datos_nro_caja.nro_trans;
+ 	FROM (deposito JOIN transaccion_datos_nro_caja ON (deposito.nro_trans = transaccion_datos_nro_caja.nro_trans))
+	NATURAL JOIN caja_ahorro;
 
 CREATE VIEW transferencia_caja_ahorro AS
 	SELECT ca_datos_cli.nro_ca, ca_datos_cli.saldo, transferencia.nro_trans, transaccion_datos_nro_caja.fecha, transaccion_datos_nro_caja.hora, 'transferencia' as tipo,
@@ -503,7 +504,153 @@ CREATE VIEW trans_cajas_ahorro AS
 	(SELECT * FROM transferencia_caja_ahorro) UNION ALL
 	(Select * from deposito_caja_ahorro);
 
+
+#--------------PROYECTO 3----------------------------------------------------------------------------------------
+
+
+
+#--------------TRANSFERENCIA----------------------------------------------------------------------------------------
+delimiter !
+
+CREATE PROCEDURE transferir(IN nro_cli BIGINT, IN cod_ATM MEDIUMINT,IN nro_ca_origen INT,IN nro_ca_destino INT,IN monto DECIMAL(16,2))
+	BEGIN
+
+		DECLARE saldo_origen DECIMAL(16,2);
+		DECLARE num_trans INT(10);
+		DECLARE num_dep INT(10);
+
+		DECLARE EXIT HANDLER FOR SQLEXCEPTION
+			BEGIN 
+				SELECT 'ERROR: SQLEXCEPTION, TRANSACION ABORTADA' AS resultado;
+				ROLLBACK;
+			END;
+
+		START TRANSACTION;
+			#------------ VERIFICAR QUE EXISTAN LAS CAJAS DE AHORRO
+			IF EXISTS (SELECT * FROM caja_ahorro WHERE nro_ca=nro_ca_origen) AND
+				EXISTS (SELECT * FROM caja_ahorro WHERE nro_ca=nro_ca_destino) THEN
+
+				IF EXISTS (SELECT * FROM caja WHERE cod_caja=cod_ATM) THEN
+
+			#------------ GUARDAR SALDO ACTUAL
+                    SELECT saldo INTO saldo_origen FROM caja_ahorro NATURAL JOIN cliente_ca WHERE nro_ca = nro_ca_origen AND nro_cliente = nro_cli FOR UPDATE;
+
+					IF saldo_origen >= monto THEN
+						UPDATE caja_ahorro SET saldo = saldo - monto WHERE nro_ca=nro_ca_origen;
+						UPDATE caja_ahorro SET saldo = saldo + monto WHERE nro_ca=nro_ca_destino;
+						SELECT 'Transferencia Exitosa' AS resultado;
+
+			#------------ INSERTAR TRANSFERENCIA Y TRANSACCION POR CAJA
+						INSERT INTO transaccion VALUES(NULL,CURDATE(),CURTIME(),monto);
+
+						SET num_trans= last_insert_id();
+
+						INSERT INTO transaccion_por_caja VALUES(num_trans,cod_ATM);
+
+						INSERT INTO transferencia VALUES(num_trans,nro_cli,nro_ca_origen,nro_ca_destino);
+
+			#------------ INSERTAR DEPOSITO Y TRANSACCION POR CAJA
+						INSERT INTO transaccion VALUES(NULL,CURDATE(),CURTIME(),monto);
+						
+						SET num_dep= last_insert_id();
+
+						INSERT INTO transaccion_por_caja VALUES(num_dep,cod_ATM);
+
+						INSERT INTO deposito VALUES(num_dep,nro_ca_destino);
+
+					ELSE
+						SELECT 'ERROR: SALDO INSUFICIENTE PARA TRANSFERIR' AS resultado;
+					END IF;
+				ELSE
+					SELECT 'ERROR: CODIGO DE ATM INVALIDO' AS resultado;
+				END IF;
+			ELSE
+				SELECT 'ERROR: LA CAJA DE AHORRO NO EXISTE' AS resultado;
+			END IF;
+		COMMIT;
+
+	END; !
+
+
+#--------------EXTRACCION----------------------------------------------------------------------------------------
+
+CREATE PROCEDURE extraer(IN nro_cli INT, IN cod_ATM INT, IN nro_ca_origen INT, IN monto DECIMAL(16,2))
+    BEGIN
+
+        DECLARE saldo_ca_origen DECIMAL(16,2);
+        DECLARE num_trans INT;
+
+        DECLARE EXIT HANDLER FOR SQLEXCEPTION
+            BEGIN
+                SELECT 'ERROR: TRANSACCION ABORTADA' AS resultado;
+                ROLLBACK;
+            END;
+
+        START TRANSACTION;
+			#------------ VERIFICAR QUE EXISTA LA CAJA DE AHORRO
+            IF EXISTS (SELECT * FROM caja_ahorro NATURAL JOIN cliente_ca WHERE nro_ca=nro_ca_origen AND nro_cliente=nro_cli)
+                AND EXISTS (SELECT * FROM caja WHERE cod_caja=cod_ATM) THEN
+
+            #------------ OBTENER EL SALDO
+                SELECT saldo INTO saldo_ca_origen FROM caja_ahorro WHERE nro_ca = nro_ca_origen FOR UPDATE;
+
+                IF saldo_ca_origen >= monto THEN
+
+            #------------ MODIFICAR SALDO DE LA CAJA DE AHORRO 
+                    UPDATE caja_ahorro SET saldo = saldo_ca_origen - monto WHERE nro_ca = nro_ca_origen;
+
+            #------------ INSETAR EXTRACCIÓN Y TRANSACCIÓN POR CAJA
+                    INSERT INTO transaccion (fecha, hora, monto) VALUES(CURDATE(), CURTIME(), monto);
+
+                    SELECT last_insert_id() INTO num_trans;
+
+                    INSERT INTO transaccion_por_caja VALUES(num_trans, cod_ATM);
+                    INSERT INTO extraccion VALUES(num_trans, nro_cli, nro_ca_origen);
+
+
+                    SELECT 'Extraccion Exitosa' AS resultado;
+                ELSE
+                    SELECT 'ERROR: SALDO INSUFICIENTE PARA EXTRAER' AS resultado;
+                END IF;
+
+            ELSE
+                SELECT 'ERROR: CAJA DE AHORRO INVALIDA' AS resultado;
+            END IF;
+        COMMIT;
+
+    END; !
+
+delimiter ;
+
+
+
+#--------------TRIGGER PAGOS DE PRESTAMOS----------------------------------------------------------------------------------------
+
+delimiter !
+
+	CREATE TRIGGER trigger_pagos_prestamo AFTER INSERT ON prestamo
+
+	FOR EACH ROW
+
+	BEGIN
+
+		declare mes int;
+    	set mes = 1;
+    	while mes<=NEW.cant_meses do
+
+      	INSERT INTO pago VALUES(NEW.nro_prestamo,mes,DATE_ADD(NEW.fecha, INTERVAL mes MONTH),NULL);
+
+			set mes=mes+1;
+    	end while;
+
+	END; !
+
+delimiter ;
+
+
+
 #USUARIOS -----------------------------------------------------------------------------------------------------
+
 
 #ADMIN-----------------------------------------------------------------
 
@@ -535,3 +682,5 @@ CREATE USER 'atm'@'%' IDENTIFIED BY 'atm';
 
 GRANT SELECT ON banco.trans_cajas_ahorro TO 'atm'@'%';
 GRANT SELECT, UPDATE ON banco.tarjeta TO 'atm'@'%';
+GRANT EXECUTE ON PROCEDURE banco.extraer TO 'atm'@'%';
+GRANT EXECUTE ON PROCEDURE banco.transferir TO 'atm'@'%';

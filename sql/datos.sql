@@ -426,9 +426,12 @@ INSERT INTO ventanilla VALUES(10,6);
 /*
 ATM-------------------------------------------------------------------------------------------------------
 */
+INSERT INTO caja VALUES(100);
 
 INSERT INTO atm(cod_caja,cod_postal,direccion)
 	SELECT cod_caja,cod_postal,direccion FROM ventanilla NATURAL JOIN sucursal;
+
+INSERT INTO atm(cod_caja, cod_postal, direccion) VALUES(100, 1001, "San andres 800");
 
 /*
 TRANSACCION-------------------------------------------------------------------------------------------------------
