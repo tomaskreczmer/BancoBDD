@@ -516,6 +516,7 @@ CREATE PROCEDURE transferir(IN nro_cli BIGINT, IN cod_ATM MEDIUMINT,IN nro_ca_or
 	BEGIN
 
 		DECLARE saldo_origen DECIMAL(16,2);
+		DECLARE saldo_destino DECIMAL(16,2);
 		DECLARE num_trans INT(10);
 		DECLARE num_dep INT(10);
 
@@ -532,14 +533,13 @@ CREATE PROCEDURE transferir(IN nro_cli BIGINT, IN cod_ATM MEDIUMINT,IN nro_ca_or
 
 				IF EXISTS (SELECT * FROM caja WHERE cod_caja=cod_ATM) THEN
 
-			#------------ GUARDAR SALDO ACTUAL
-                    SELECT saldo INTO saldo_origen FROM caja_ahorro NATURAL JOIN cliente_ca WHERE nro_ca = nro_ca_origen AND nro_cliente = nro_cli FOR UPDATE;
+			#------------ GUARDAR SALDO ACTUAL DE AMBAS CAJAS DE AHORRO
+                    SELECT saldo INTO saldo_origen FROM caja_ahorro WHERE nro_ca = nro_ca_origen FOR UPDATE;
+					SELECT saldo INTO saldo_destino FROM caja_ahorro WHERE nro_ca = nro_ca_destino FOR UPDATE;
 
 					IF saldo_origen >= monto THEN
 						UPDATE caja_ahorro SET saldo = saldo - monto WHERE nro_ca=nro_ca_origen;
 						UPDATE caja_ahorro SET saldo = saldo + monto WHERE nro_ca=nro_ca_destino;
-						SELECT 'Transferencia Exitosa' AS resultado;
-
 			#------------ INSERTAR TRANSFERENCIA Y TRANSACCION POR CAJA
 						INSERT INTO transaccion VALUES(NULL,CURDATE(),CURTIME(),monto);
 
@@ -557,7 +557,8 @@ CREATE PROCEDURE transferir(IN nro_cli BIGINT, IN cod_ATM MEDIUMINT,IN nro_ca_or
 						INSERT INTO transaccion_por_caja VALUES(num_dep,cod_ATM);
 
 						INSERT INTO deposito VALUES(num_dep,nro_ca_destino);
-
+					
+						SELECT 'Transferencia Exitosa' AS resultado;
 					ELSE
 						SELECT 'ERROR: SALDO INSUFICIENTE PARA TRANSFERIR' AS resultado;
 					END IF;
@@ -582,7 +583,7 @@ CREATE PROCEDURE extraer(IN nro_cli INT, IN cod_ATM INT, IN nro_ca_origen INT, I
 
         DECLARE EXIT HANDLER FOR SQLEXCEPTION
             BEGIN
-                SELECT 'ERROR: TRANSACCION ABORTADA' AS resultado;
+                SELECT 'ERROR SQLEXCEPTION: TRANSACCION ABORTADA' AS resultado;
                 ROLLBACK;
             END;
 
@@ -591,31 +592,35 @@ CREATE PROCEDURE extraer(IN nro_cli INT, IN cod_ATM INT, IN nro_ca_origen INT, I
             IF EXISTS (SELECT * FROM caja_ahorro NATURAL JOIN cliente_ca WHERE nro_ca=nro_ca_origen AND nro_cliente=nro_cli)
                 AND EXISTS (SELECT * FROM caja WHERE cod_caja=cod_ATM) THEN
 
-            #------------ OBTENER EL SALDO
-                SELECT saldo INTO saldo_ca_origen FROM caja_ahorro WHERE nro_ca = nro_ca_origen FOR UPDATE;
+				IF EXISTS (SELECT * FROM caja WHERE cod_caja=cod_ATM) THEN
 
-                IF saldo_ca_origen >= monto THEN
+					#------------ OBTENER EL SALDO DE LA CAJA DE AHORRO
+						SELECT saldo INTO saldo_ca_origen FROM caja_ahorro WHERE nro_ca = nro_ca_origen FOR UPDATE;
 
-            #------------ MODIFICAR SALDO DE LA CAJA DE AHORRO 
-                    UPDATE caja_ahorro SET saldo = saldo_ca_origen - monto WHERE nro_ca = nro_ca_origen;
+						IF saldo_ca_origen >= monto THEN
 
-            #------------ INSETAR EXTRACCIÓN Y TRANSACCIÓN POR CAJA
-                    INSERT INTO transaccion (fecha, hora, monto) VALUES(CURDATE(), CURTIME(), monto);
+					#------------ MODIFICAR SALDO DE LA CAJA DE AHORRO 
+							UPDATE caja_ahorro SET saldo = saldo_ca_origen - monto WHERE nro_ca = nro_ca_origen;
 
-                    SELECT last_insert_id() INTO num_trans;
+					#------------ INSETAR EXTRACCIÓN Y TRANSACCIÓN POR CAJA
+							INSERT INTO transaccion (fecha, hora, monto) VALUES(CURDATE(), CURTIME(), monto);
 
-                    INSERT INTO transaccion_por_caja VALUES(num_trans, cod_ATM);
-                    INSERT INTO extraccion VALUES(num_trans, nro_cli, nro_ca_origen);
+							SELECT last_insert_id() INTO num_trans;
+
+							INSERT INTO transaccion_por_caja VALUES(num_trans, cod_ATM);
+							INSERT INTO extraccion VALUES(num_trans, nro_cli, nro_ca_origen);
 
 
-                    SELECT 'Extraccion Exitosa' AS resultado;
-                ELSE
-                    SELECT 'ERROR: SALDO INSUFICIENTE PARA EXTRAER' AS resultado;
-                END IF;
-
-            ELSE
-                SELECT 'ERROR: CAJA DE AHORRO INVALIDA' AS resultado;
-            END IF;
+							SELECT 'Extraccion Exitosa' AS resultado;
+						ELSE
+							SELECT 'ERROR: SALDO INSUFICIENTE PARA EXTRAER' AS resultado;
+						END IF;
+				ELSE
+					SELECT "ERROR: CODIGO DE ATM INVALIDO" AS resultado;
+				END IF;
+			ELSE
+				SELECT 'ERROR: CAJA DE AHORRO INVALIDA' AS resultado;
+			END IF;
         COMMIT;
 
     END; !
